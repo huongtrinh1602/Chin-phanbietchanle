@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Bé Học Toán - Đếm Hình Phân Biệt Chẵn Lẻ</title>
+    <style>
+        * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe, #fdf2f8);
+            margin: 0; padding: 10px;
+            display: flex; justify-content: center; align-items: center; 
+            min-height: 100vh;
+        }
+        
+        .game-card {
+            background: white; border-radius: 32px; border: 5px solid #ffeb3b;
+            padding: 20px 15px; width: 100%; max-width: 480px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .score { background: #fff0f3; padding: 6px 16px; border-radius: 20px; color: #ff5964; border: 2px solid #ffccd5; font-weight: bold; font-size: 1rem; }
+        .badge { color: #0284c7; font-size: 0.95rem; background: #e0f2fe; padding: 6px 16px; border-radius: 20px; font-weight: bold; }
+        
+        /* Tiêu đề hướng dẫn từng bước */
+        .guide-text { font-size: 1.2rem; color: #475569; font-weight: bold; margin-bottom: 10px; min-height: 28px;}
+
+        /* Khung chứa hình ảnh minh họa sinh động cùng loại */
+        .image-container {
+            background: #ffffff; border: 4px solid #bfdbfe; border-radius: 24px;
+            padding: 25px 10px; margin-bottom: 15px; min-height: 110px;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.02);
+        }
+
+        .icon-grid {
+            display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+            gap: 12px; max-width: 90%;
+        }
+        .icon-grid span {
+            font-size: 2.5rem; display: inline-block;
+            animation: bounce 0.6s ease infinite alternate;
+        }
+
+        /* Dòng kết luận bản chất toán học dạng chữ */
+        .conclusion-box {
+            font-size: 1.3rem; font-weight: bold; color: #0284c7;
+            background: #f0fdf4; border: 2px dashed #4ade80; color: #15803d;
+            padding: 12px; border-radius: 16px; margin: 15px 0;
+            display: none; animation: pop 0.3s ease;
+        }
+
+        /* Khu vực điều khiển bàn phím tương tác */
+        .keyboard-area { margin-top: 15px; width: 100%; min-height: 140px; }
+        
+        /* Bàn phím số Bước 1 */
+        .btn-num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
+        .btn-num {
+            height: 52px; background: #ffffff; border: 3px solid #cbd5e1;
+            border-radius: 14px; font-size: 1.5rem; font-weight: bold; color: #334155;
+            cursor: pointer; box-shadow: 0 4px 0 #cbd5e1; transition: all 0.1s;
+            display: flex; justify-content: center; align-items: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-num:active { transform: translateY(3px); box-shadow: none; }
+        .btn-num.selected { background: #dbeafe !important; border-color: #3b82f6 !important; color: #1d4ed8 !important; box-shadow: none !important; transform: translateY(3px); }
+
+        /* Bàn phím Chẵn/Lẻ Bước 2 */
+        .btn-type-grid { display: flex; justify-content: space-between; gap: 15px; width: 100%; display: none; }
+        .btn-choice {
+            flex: 1; height: 65px; background: #ffffff; border-radius: 18px; 
+            font-size: 1.4rem; font-weight: bold; cursor: pointer; transition: all 0.1s;
+            display: flex; justify-content: center; align-items: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-choice:active { transform: translateY(4px); box-shadow: none !important; }
+        .btn-even { border: 3px solid #bbf7d0; box-shadow: 0 5px 0 #4ade80; color: #15803d; }
+        .btn-odd { border: 3px solid #fed7aa; box-shadow: 0 5px 0 #fb923c; color: #c2410c; }
+
+        .disabled { pointer-events: none; opacity: 0.3; }
+
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        
+        .wrong-shake { animation: shake 0.25s ease-in-out; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-card" id="game-container">
+    <div class="header">
+        <div class="score">⭐ ĐIỂM: <span id="score">0</span></div>
+        <div class="badge">ĐẾM HÌNH CHẴN LẺ 🍎</div>
+    </div>
+
+    <div class="guide-text" id="text-guide">Bước 1: Bé đếm xem có bao nhiêu hình nhé?</div>
+
+    <div class="image-container">
+        <div class="icon-grid" id="box-icons">
+            </div>
+    </div>
+
+    <div class="conclusion-box" id="text-conclusion">
+        Vậy số 4 là số chẵn!
+    </div>
+
+    <div class="keyboard-area">
+        <div class="btn-num-grid" id="keyboard-step1">
+            <button class="btn-num" onclick="clickNumber(1)">1</button>
+            <button class="btn-num" onclick="clickNumber(2)">2</button>
+            <button class="btn-num" onclick="clickNumber(3)">3</button>
+            <button class="btn-num" onclick="clickNumber(4)">4</button>
+            <button class="btn-num" onclick="clickNumber(5)">5</button>
+            <button class="btn-num" onclick="clickNumber(6)">6</button>
+            <button class="btn-num" onclick="clickNumber(7)">7</button>
+            <button class="btn-num" onclick="clickNumber(8)">8</button>
+            <button class="btn-num" onclick="clickNumber(9)">9</button>
+            <button class="btn-num" onclick="clickNumber(10)">10</button>
+        </div>
+
+        <div class="btn-type-grid" id="keyboard-step2">
+            <button class="btn-choice btn-even" onclick="clickType('even')">SỐ CHẴN</button>
+            <button class="btn-choice btn-odd" onclick="clickType('odd')">SỐ LẺ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let targetCount = 0; // Số lượng vật thể ngẫu nhiên hiện tại
+    let currentStep = 1; // Khởi tạo ở bước 1 công đoạn đếm hình
+    let audioCtx = null;
+    let isActionLocked = false;
+
+    // Kho dữ liệu hình ảnh sinh động bao gồm: động vật, cây cối, hoa lá, trái cây, côn trùng cùng loại
+    const singleTypePool = [
+        '🍎', '🍋', '🍉', '🍓', '🍒', '🥑', '🍌', '🥕', '🌽', '🍄',
+        '🌻', '🌹', '🌴', '🍀', '🍁', '🦁', '🐵', '🐰', '🐼', '🐸',
+        '🐤', '🐳', '🐝', '蝴蝶', '🐞', '🐢', '🦀', '🐙', '🐠', '🦖'
+    ];
+
+    function initAudio() {
+        try {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        } catch(e) {}
+    }
+
+    function playTingTing() {
+        initAudio();
+        if(!audioCtx) return;
+        try {
+            let now = audioCtx.currentTime;
+            let osc1 = audioCtx.createOscillator(); let gain1 = audioCtx.createGain();
+            osc1.frequency.setValueAtTime(587.33, now); gain1.gain.setValueAtTime(0.2, now);
+            gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc1.connect(gain1); gain1.connect(audioCtx.destination); osc1.start(now); osc1.stop(now + 0.15);
+
+            let osc2 = audioCtx.createOscillator(); let gain2 = audioCtx.createGain();
+            osc2.frequency.setValueAtTime(880, now + 0.08); gain2.gain.setValueAtTime(0.2, now + 0.08);
+            gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc2.connect(gain2); gain2.connect(audioCtx.destination); osc2.start(now + 0.08); osc2.stop(now + 0.25);
+        } catch(e) {}
+    }
+
+    function playOO() {
+        initAudio();
+        if(!audioCtx) return;
+        try {
+            let now = audioCtx.currentTime;
+            let osc1 = audioCtx.createOscillator(); let gain1 = audioCtx.createGain();
+            osc1.type = 'triangle'; osc1.frequency.setValueAtTime(180, now); gain1.gain.setValueAtTime(0.3, now);
+            gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc1.connect(gain1); gain1.connect(audioCtx.destination); osc1.start(now); osc1.stop(now + 0.15);
+
+            let osc2 = audioCtx.createOscillator(); let gain2 = audioCtx.createGain();
+            osc2.type = 'triangle'; osc2.frequency.setValueAtTime(150, now + 0.08); gain2.gain.setValueAtTime(0.3, now + 0.08);
+            gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc2.connect(gain2); gain2.connect(audioCtx.destination); osc2.start(now + 0.08); osc2.stop(now + 0.3);
+        } catch(e) {}
+    }
+
+    function initGame() {
+        isActionLocked = false;
+        currentStep = 1;
+
+        // Reset trạng thái giao diện điều hướng và kết luận văn bản
+        document.getElementById('text-guide').innerText = "Bước 1: Bé đếm xem có bao nhiêu hình nhé?";
+        document.getElementById('text-conclusion').style.display = "none";
+        
+        // Hoán đổi hiển thị bàn phím
+        document.getElementById('keyboard-step1').style.display = "grid";
+        document.getElementById('keyboard-step2').style.display = "none";
+
+        // Mở khóa và xóa trạng thái chọn cũ trên bàn phím số
+        document.querySelectorAll('.btn-num').forEach(btn => {
+            btn.classList.remove('selected', 'disabled');
+        });
+
+        // Bốc số lượng ngẫu nhiên vật thể trong phạm vi từ 1 đến 10
+        targetCount = Math.floor(Math.random() * 10) + 1;
+
+        // Chọn ngẫu nhiên duy nhất 1 loại Emoji đồng nhất để tránh rối mắt
+        let chosenIcon = singleTypePool[Math.floor(Math.random() * singleTypePool.length)];
+
+        // Đổ hình ảnh ra khung hiển thị trực quan
+        let iconGridHtml = "";
+        for (let i = 0; i < targetCount; i++) {
+            iconGridHtml += `<span>${chosenIcon}</span>`;
+        }
+        document.getElementById('box-icons').innerHTML = iconGridHtml;
+    }
+
+    // Xử lý Bước 1: Khi bé chọn nút số đếm
+    function clickNumber(num) {
+        if (isActionLocked || currentStep !== 1) return;
+
+        if (parseInt(num) === targetCount) {
+            try { playTingTing(); } catch(e){}
+            
+            // Đánh dấu số đã lựa chọn đúng
+            document.querySelectorAll('.btn-num').forEach(btn => {
+                if (parseInt(btn.innerText) === num) {
+                    btn.classList.add('selected');
+                }
+                btn.classList.add('disabled'); // Khóa bàn phím số lại
+            });
+
+            // Chuyển tiếp mượt mà sang Bước 2 sau 400ms
+            setTimeout(() => {
+                currentStep = 2;
+                document.getElementById('text-guide').innerText = `Bước 2: Số ${targetCount} này là số chẵn hay số lẻ?`;
+                document.getElementById('keyboard-step1').style.display = "none";
+                document.getElementById('keyboard-step2').style.display = "flex";
+            }, 400);
+
+        } else {
+            triggerWrongEffects();
+        }
+    }
+
+    // Xử lý Bước 2: Khi bé chọn thuộc tính Chẵn hoặc Lẻ
+    function clickType(type) {
+        if (isActionLocked || currentStep !== 2) return;
+
+        let isEven = (targetCount % 2 === 0);
+        let correctType = isEven ? 'even' : 'odd';
+
+        if (type === correctType) {
+            isActionLocked = true; // Khóa tương tác toàn hệ thống để chuẩn bị chuyển bài
+            score += 10;
+            document.getElementById('score').innerText = score;
+            try { playTingTing(); } catch(e){}
+
+            // Hiển thị dòng ghi chữ kết luận trực quan theo đúng yêu cầu mẫu sư phạm đề ra
+            let typeText = isEven ? "SỐ CHẴN" : "SỐ LẺ";
+            let conclusionEl = document.getElementById('text-conclusion');
+            conclusionEl.innerText = `✨ Vậy số ${targetCount} là ${typeText}!`;
+            conclusionEl.style.display = "block";
+            document.getElementById('text-guide').innerText = "Xuất sắc quá! 🎉";
+
+            // Tự động làm mới bài toán mới sau 2 giây
+            setTimeout(initGame, 2000);
+        } else {
+            triggerWrongEffects();
+        }
+    }
+
+    // Kích hoạt hiệu ứng âm thanh ố ồ và rung lắc khung hình khi làm sai
+    function triggerWrongEffects() {
+        try { playOO(); } catch(e){}
+        let card = document.getElementById('game-container');
+        card.classList.add('wrong-shake');
+        setTimeout(() => { card.classList.remove('wrong-shake'); }, 250);
+    }
+
+    // Khởi chạy màn chơi đầu tiên
+    initGame();
+</script>
+</body>
+</html>
